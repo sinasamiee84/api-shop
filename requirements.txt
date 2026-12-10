@@ -8,3 +8,4 @@ pytest-django>=4.11,<5
 django-filter
 djangorestframework-simplejwt
 drf-spectacular
+requests

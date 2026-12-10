@@ -13,6 +13,7 @@ urlpatterns = [
     # مسیرهای محصولات، دسته‌بندی‌ها و برندها
     path('api/products/', include('apps.products.urls', namespace='products')),
     path('api/orders/', include('apps.carts.urls', namespace='orders')),
+    path('api/payments/', include('apps.payments.urls', namespace='payments')),
 
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path(

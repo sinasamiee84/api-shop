@@ -54,9 +54,30 @@ INSTALLED_APPS = [
     'apps.products',
     'apps.accounts',
     'apps.carts',
+    'apps.payments',
 
 ]
+# تنظیمات زرین‌پال
 
+# settings.py
+import os
+
+ZARINPAL_SANDBOX = os.getenv("ZARINPAL_SANDBOX", "True").lower() in (
+    "true", "1", "yes"
+)
+
+ZARINPAL_MERCHANT_ID = os.getenv(
+    "ZARINPAL_MERCHANT_ID",
+    "00000000-0000-0000-0000-000000000000",
+)
+
+ZARINPAL_CALLBACK_URL = os.getenv(
+    "ZARINPAL_CALLBACK_URL",
+    "http://127.0.0.1:8000/api/payments/callback/",
+)
+
+# اگر Order.final_price به تومان است IRT؛ اگر به ریال است IRR
+ORDER_PRICE_UNIT = os.getenv("ORDER_PRICE_UNIT", "IRT").upper()
 AUTH_USER_MODEL = "accounts.CustomUser"
 # ---------------------------------------------------------
 # Middleware
