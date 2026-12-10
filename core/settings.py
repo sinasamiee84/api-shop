@@ -53,9 +53,8 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     'apps.products',
     'apps.accounts',
-    # Project apps
-    # نمونه، پس از ساخت اپ فعالش کن:
-    # "apps.catalog",
+    'apps.carts',
+
 ]
 
 AUTH_USER_MODEL = "accounts.CustomUser"
