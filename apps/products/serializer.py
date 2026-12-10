@@ -81,3 +81,17 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             'variants',  # واریانت‌ها (رنگ، سایز، موجودی و قیمت)
             'created_at',
         )
+class ProductWriteSerializer(serializers.ModelSerializer):
+    """مخصوص ادمین برای ایجاد یا ویرایش محصول (POST / PUT / PATCH)"""
+    class Meta:
+        model = Product
+        fields = (
+            'id',
+            'title',
+            'slug',
+            'description',
+            'cover_image',
+            'category',  # اینجا آی‌دی دسته‌بندی دریافت می‌شود (مثلاً 1)
+            'brand',     # آی‌دی برند (مثلاً 2)
+            'is_active',
+        )

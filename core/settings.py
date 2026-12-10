@@ -2,7 +2,6 @@ from pathlib import Path
 
 import environ
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # بارگذاری متغیرها از فایل .env در ریشهٔ پروژه
@@ -13,7 +12,6 @@ env = environ.Env(
 env_file = BASE_DIR / ".env"
 if env_file.exists():
     environ.Env.read_env(env_file)
-
 
 # ---------------------------------------------------------
 # Security
@@ -36,7 +34,6 @@ CSRF_TRUSTED_ORIGINS = env.list(
     default=[],
 )
 
-
 # ---------------------------------------------------------
 # Applications
 # ---------------------------------------------------------
@@ -46,18 +43,22 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
+    "django_filters",
     "django.contrib.messages",
     "django.contrib.staticfiles",
 
     # Third-party apps
     "rest_framework",
+    'drf_spectacular',
+    "rest_framework_simplejwt.token_blacklist",
     'apps.products',
+    'apps.accounts',
     # Project apps
     # نمونه، پس از ساخت اپ فعالش کن:
     # "apps.catalog",
 ]
 
-
+AUTH_USER_MODEL = "accounts.CustomUser"
 # ---------------------------------------------------------
 # Middleware
 # ---------------------------------------------------------
@@ -71,7 +72,6 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
 
 ROOT_URLCONF = "core.urls"
 
@@ -93,7 +93,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "core.wsgi.application"
 ASGI_APPLICATION = "core.asgi.application"
-
 
 # ---------------------------------------------------------
 # Database
@@ -120,7 +119,6 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
-
 
 # ---------------------------------------------------------
 # Password validation
@@ -153,7 +151,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # ---------------------------------------------------------
 # Internationalization
 # ---------------------------------------------------------
@@ -171,7 +168,6 @@ TIME_ZONE = env(
 USE_I18N = True
 USE_TZ = True
 
-
 # ---------------------------------------------------------
 # Static and media files
 # ---------------------------------------------------------
@@ -185,7 +181,6 @@ STATICFILES_DIRS = [
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-
 # ---------------------------------------------------------
 # Django REST Framework
 # ---------------------------------------------------------
@@ -194,16 +189,30 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
     ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PAGINATION_CLASS": (
         "rest_framework.pagination.PageNumberPagination"
     ),
-    "PAGE_SIZE": 12,
+    "PAGE_SIZE": 30,
 }
 
+# JWT settings
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=144),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,
+
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
 
 # ---------------------------------------------------------
 # Email
@@ -224,13 +233,11 @@ DEFAULT_FROM_EMAIL = env(
     default="webmaster@localhost",
 )
 
-
 # ---------------------------------------------------------
 # Defaults
 # ---------------------------------------------------------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
 
 # ---------------------------------------------------------
 # Production security settings
