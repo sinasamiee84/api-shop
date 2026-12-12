@@ -8,6 +8,14 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import (
+    extend_schema,
+    OpenApiParameter,
+    OpenApiResponse,
+    OpenApiTypes,
+    inline_serializer,
+)
+from rest_framework import serializers
 
 from .models import Payment
 from .serializers import (
@@ -26,6 +34,25 @@ from .services import (
 class InitiatePaymentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["پرداخت (Payments)"],
+        summary="شروع فرآیند پرداخت سفارش",
+        description="ارسال شناسه سفارش، ایجاد تراکنش اولیه و دریافت لینک هدایت به درگاه پرداخت زرین‌پال",
+        request=InitiatePaymentSerializer,
+        responses={
+            201: inline_serializer(
+                name="InitiatePaymentResponse",
+                fields={
+                    "payment_id": serializers.IntegerField(help_text="شناسه یکتای رکورد پرداخت"),
+                    "authority": serializers.CharField(help_text="کد مرجع درگاه زرین‌پال"),
+                    "payment_url": serializers.URLField(help_text="لینک مستقیم ورود به صفحه پرداخت"),
+                },
+            ),
+            400: OpenApiResponse(description="خطای اعتبارسنجی (مانند نامعتبر بودن سفارش یا پرداخت مکرر)"),
+            401: OpenApiResponse(description="احراز هویت نشده"),
+            503: OpenApiResponse(description="عدم دسترسی موقت به وب‌سرویس درگاه پرداخت"),
+        },
+    )
     def post(self, request):
         serializer = InitiatePaymentSerializer(
             data=request.data,
@@ -56,6 +83,39 @@ class ZarinpalCallbackAPIView(APIView):
     permission_classes = [AllowAny]
     http_method_names = ["get", "options"]
 
+    @extend_schema(
+        tags=["پرداخت (Payments)"],
+        summary="بازگشت از درگاه پرداخت (Callback)",
+        description="تأیید خودکار تراکنش پس از بازگشت کاربر از صفحه درگاه زرین‌پال با پارامترهای Authority و Status",
+        parameters=[
+            OpenApiParameter(
+                name="Authority",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description="کد مرجع صادرشده توسط زرین‌پال",
+            ),
+            OpenApiParameter(
+                name="Status",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                enum=["OK", "NOK"],
+                description="وضعیت پرداخت ارسالی از سمت درگاه (OK یا NOK)",
+            ),
+        ],
+        responses={
+            200: inline_serializer(
+                name="CallbackVerifyResponse",
+                fields={
+                    "status": serializers.CharField(help_text="وضعیت نهایی تراکنش (مثلاً success یا paid_needs_review)"),
+                    "verification": serializers.CharField(required=False, help_text="در صورت لغو پرداخت توسط کاربر: skipped"),
+                },
+            ),
+            400: OpenApiResponse(description="تراکنش نامعتبر یا پارامترهای ورودی اشتباه"),
+            503: OpenApiResponse(description="عدم دسترسی موقت به سرویس وریفای درگاه"),
+        },
+    )
     def get(self, request):
         serializer = VerifyPaymentSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
@@ -83,6 +143,24 @@ class ZarinpalCallbackAPIView(APIView):
 class PaymentDetailAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["پرداخت (Payments)"],
+        summary="مشاهده جزئیات یک تراکنش پرداخت",
+        description="دریافت اطلاعات ثبت‌شده برای یک پرداخت بر اساس payment_id",
+        parameters=[
+            OpenApiParameter(
+                name="payment_id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.PATH,
+                description="شناسه یکتای پرداخت (Payment ID)",
+            ),
+        ],
+        responses={
+            200: PaymentDetailSerializer,
+            401: OpenApiResponse(description="احراز هویت نشده"),
+            404: OpenApiResponse(description="پرداختی با این شناسه برای کاربر یافت نشد"),
+        },
+    )
     def get(self, request, payment_id):
         payment = get_object_or_404(Payment, pk=payment_id, user=request.user)
         return Response(PaymentDetailSerializer(payment).data)

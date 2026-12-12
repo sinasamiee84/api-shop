@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 
 from .models import Cart, CartItem, Order
 from .serializers import (
@@ -25,18 +26,33 @@ from .services import (
 
 class CartViewSet(viewsets.ViewSet):
     """
-    مدیریت متمرکز سبد خرید با ViewSet:
-    - GET /api/orders/cart/               -> مشاهده سبد خرید
-    - POST /api/orders/cart/add-item/     -> افزودن کالا
-    - PATCH /api/orders/cart/items/{id}/  -> تغییر تعداد کالا
-    - DELETE /api/orders/cart/items/{id}/ -> حذف کالا
-    - POST /api/orders/cart/apply-coupon/ -> اعمال کد تخفیف
-    - DELETE /api/orders/cart/remove-coupon/ -> حذف کد تخفیف
+    مدیریت متمرکز سبد خرید:
+    - GET /api/orders/cart/                    -> مشاهده سبد خرید
+    - POST /api/orders/cart/add-item/          -> افزودن کالا
+    - PATCH /api/orders/cart/items/{id}/       -> تغییر تعداد کالا
+    - DELETE /api/orders/cart/items/{id}/      -> حذف کالا
+    - POST /api/orders/cart/apply-coupon/      -> اعمال کد تخفیف
+    - DELETE /api/orders/cart/remove-coupon/   -> حذف کد تخفیف
     """
     permission_classes = [permissions.AllowAny]
 
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return CartDetailSerializer
+        if self.action == 'add_item':
+            return AddToCartSerializer
+        if self.action == 'apply_coupon':
+            return ApplyCouponSerializer
+        if self.action == 'manage_item':
+            return UpdateCartItemQuantitySerializer
+        return CartDetailSerializer
+
+    @extend_schema(
+        summary="مشاهده سبد خرید",
+        description="مشاهده محتوای سبد خرید کاربر جاری (لاگین‌شده یا مهمان)",
+        responses={200: CartDetailSerializer}
+    )
     def list(self, request):
-        """مشاهده سبد خرید جاری (مهمان یا کاربر لاگین‌شده)"""
         cart = get_cart_for_request(request, create=False)
         if not cart:
             return Response({
@@ -57,9 +73,13 @@ class CartViewSet(viewsets.ViewSet):
         serializer = CartDetailSerializer(cart, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        summary="افزودن کالا به سبد خرید",
+        request=AddToCartSerializer,
+        responses={200: CartDetailSerializer}
+    )
     @action(detail=False, methods=['post'], url_path='add-item')
     def add_item(self, request):
-        """افزودن کالا به سبد"""
         serializer = AddToCartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -95,9 +115,13 @@ class CartViewSet(viewsets.ViewSet):
             "cart": cart_serializer.data
         }, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        summary="ویرایش یا حذف قلم کالا از سبد",
+        request=UpdateCartItemQuantitySerializer,
+        responses={200: CartDetailSerializer}
+    )
     @action(detail=False, methods=['patch', 'delete'], url_path=r'items/(?P<item_id>\d+)')
     def manage_item(self, request, item_id=None):
-        """ویرایش تعداد یا حذف یک قلم از سبد خرید"""
         cart = get_cart_for_request(request, create=False)
         if not cart:
             return Response({"detail": "سبد خرید یافت نشد."}, status=status.HTTP_404_NOT_FOUND)
@@ -112,7 +136,6 @@ class CartViewSet(viewsets.ViewSet):
                 "cart": cart_serializer.data
             }, status=status.HTTP_200_OK)
 
-        # حالت PATCH
         serializer = UpdateCartItemQuantitySerializer(
             data=request.data,
             context={'cart_item': cart_item}
@@ -127,9 +150,13 @@ class CartViewSet(viewsets.ViewSet):
             "cart": cart_serializer.data
         }, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        summary="اعمال کوپن تخفیف",
+        request=ApplyCouponSerializer,
+        responses={200: CartDetailSerializer}
+    )
     @action(detail=False, methods=['post'], url_path='apply-coupon', permission_classes=[permissions.IsAuthenticated])
     def apply_coupon(self, request):
-        """اعمال کد تخفیف روی سبد خرید"""
         cart = get_cart_for_request(request, create=False)
         if not cart or not cart.items.exists():
             return Response({"detail": "سبد خرید شما خالی است."}, status=status.HTTP_400_BAD_REQUEST)
@@ -153,9 +180,12 @@ class CartViewSet(viewsets.ViewSet):
             "cart": cart_serializer.data
         }, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        summary="حذف کوپن تخفیف",
+        responses={200: CartDetailSerializer}
+    )
     @action(detail=False, methods=['delete'], url_path='remove-coupon', permission_classes=[permissions.IsAuthenticated])
     def remove_coupon(self, request):
-        """حذف کوپن تخفیف جاری"""
         cart = get_cart_for_request(request, create=False)
         if cart and cart.cart_discount:
             cart.cart_discount = None
@@ -168,13 +198,9 @@ class CartViewSet(viewsets.ViewSet):
         }, status=status.HTTP_200_OK)
 
 
+# در فایل apps/carts/views.py، بخش OrderViewSet را اینگونه جایگزین کن:
+
 class OrderViewSet(viewsets.ModelViewSet):
-    """
-    مدیریت سفارش‌ها:
-    - POST /api/orders/orders/       -> ثبت نهایی سفارش (Checkout)
-    - GET  /api/orders/orders/       -> لیست سفارش‌های کاربر جاری
-    - GET  /api/orders/orders/{id}/  -> جزئیات سفارش
-    """
     permission_classes = [permissions.IsAuthenticated]
     http_method_names = ['get', 'post', 'head', 'options']
 
@@ -193,12 +219,18 @@ class OrderViewSet(viewsets.ModelViewSet):
             .order_by('-created_at')
         )
 
+    @extend_schema(
+        summary="ثبت نهایی سفارش (Checkout)",
+        request=CreateOrderSerializer,
+        responses={201: OrderDetailSerializer}
+    )
     def create(self, request, *args, **kwargs):
-        """ثبت نهایی سفارش (Checkout) با اقلام سبد خرید"""
         cart = get_cart_for_request(request, create=False)
+
+        # چک کردن خالی بودن سبد
         if not cart or not cart.items.exists():
             return Response(
-                {"detail": "سبد خرید شما خالی است و نمی‌توانید سفارش ثبت کنید."},
+                {"detail": "سبد خرید شما خالی است."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -206,17 +238,18 @@ class OrderViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         try:
+            # ارسال داده به سرویس
             order = create_pending_order(
                 user=request.user,
                 cart=cart,
                 checkout_data=serializer.validated_data,
             )
         except DjangoValidationError as e:
-            msg = e.message if hasattr(e, 'message') else str(e)
-            return Response({"detail": msg}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         order_serializer = OrderDetailSerializer(order, context={'request': request})
         return Response({
-            "message": "سفارش شما با موفقیت ثبت شد و در انتظار پرداخت است.",
+            "message": "سفارش شما با موفقیت ثبت شد.",
             "order": order_serializer.data
         }, status=status.HTTP_201_CREATED)
+

@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from rest_framework import permissions, status
+from drf_spectacular.contrib.rest_auth import RestAuthLogoutView
+from rest_framework import permissions, status, viewsets, generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -9,7 +10,7 @@ from .serializer import (
     PasswordLoginSerializer,
     ResetPasswordWithOtpSerializer,
     SendOtpSerializer,
-    VerifyOtpLoginSerializer,
+    VerifyOtpLoginSerializer,  ProfileSerializer,
 )
 from .services import (
     ActiveOtpExists,
@@ -25,6 +26,7 @@ class SendOtpView(APIView):
   """۱. ارسال کد OTP هم برای ثبت‌نام/ورود هم فراموشی رمز"""
 
   permission_classes = [permissions.AllowAny]
+  serializer_class = SendOtpSerializer
 
   def post(self, request):
     serializer = SendOtpSerializer(data=request.data)
@@ -55,7 +57,7 @@ class SendOtpView(APIView):
 
 class VerifyOtpAndLoginView(APIView):
   """۲. ورود یا ثبت‌نام مستقیم با کد OTP"""
-
+  serializer_class = VerifyOtpLoginSerializer
   permission_classes = [permissions.AllowAny]
 
   def post(self, request):
@@ -90,7 +92,7 @@ class VerifyOtpAndLoginView(APIView):
 
 class PasswordLoginView(APIView):
   """۳. ورود سنتی با رمز عبور"""
-
+  serializer_class = PasswordLoginSerializer
   permission_classes = [permissions.AllowAny]
 
   def post(self, request):
@@ -117,7 +119,7 @@ class PasswordLoginView(APIView):
 
 class ResetPasswordView(APIView):
   """۴. بازنشانی رمز عبور با OTP"""
-
+  serializer_class = ResetPasswordWithOtpSerializer
   permission_classes = [permissions.AllowAny]
 
   def post(self, request):
@@ -156,7 +158,6 @@ class ResetPasswordView(APIView):
 
 class LogoutView(APIView):
   """۵. خروج کاربر (ابطال توکن Refresh)"""
-
   permission_classes = [permissions.IsAuthenticated]
 
   def post(self, request):
@@ -179,3 +180,9 @@ class LogoutView(APIView):
           {"error": "توکن ارسالی نامعتبر یا قبلاً باطل شده است."},
           status=status.HTTP_400_BAD_REQUEST,
       )
+
+class ProfileView(generics.RetrieveAPIView):
+    serializer_class = ProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    def get_object(self):
+        return self.request.user

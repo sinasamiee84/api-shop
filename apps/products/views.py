@@ -1,3 +1,5 @@
+from re import search
+
 from rest_framework import viewsets, permissions, filters
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -16,7 +18,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     filterset_fields = ['category__slug', 'brand__id']
     search_fields = ['title', 'description']
     ordering_fields = ['created_at']
-
 
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:

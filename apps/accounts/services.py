@@ -81,7 +81,7 @@ def send_otp_sms(phone_number: str, raw_code: str) -> None:
 
     test_mode = bool(getattr(settings, "OTP_TEST_MODE", False))
 
-    if settings.DEBUG and (test_mode or not api_key):
+    if settings.DEBUG and test_mode:
         logger.info("[DEV OTP] Phone: %s | Code: %s", clean_phone, raw_code)
         print(
             f"\n[DEV OTP] شماره: {clean_phone}"

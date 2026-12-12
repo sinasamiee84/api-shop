@@ -16,7 +16,7 @@ if env_file.exists():
 # ---------------------------------------------------------
 # Security
 # ---------------------------------------------------------
-
+OTP_TEST_MODE = True
 SECRET_KEY = env(
     "DJANGO_SECRET_KEY",
     default="unsafe-development-key-change-this",

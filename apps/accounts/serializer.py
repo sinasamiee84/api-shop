@@ -54,3 +54,8 @@ class ResetPasswordWithOtpSerializer(serializers.Serializer):
   new_password = serializers.CharField(
       min_length=8, write_only=True, style={"input_type": "password"}
   )
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "phone_number", "first_name", "last_name"]
+        read_only_fields = ["id", "phone_number"]

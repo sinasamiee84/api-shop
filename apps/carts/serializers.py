@@ -218,7 +218,7 @@ class OrderItemDetailSerializer(serializers.ModelSerializer):
             'quantity',
             'unit_price',
             'discount_amount',
-            'total_price',  # ✅ اصلاح شد (به‌جای final_price)
+            'total_price',
         ]
 
     def get_variant_title(self, obj):
@@ -245,7 +245,7 @@ class OrderListSerializer(serializers.ModelSerializer):
 
 class OrderDetailSerializer(serializers.ModelSerializer):
     order_number = serializers.SerializerMethodField()
-    items = OrderItemDetailSerializer(many=True, read_only=True)  # ✅ نام کلاس اصلاح شد
+    items = OrderItemDetailSerializer(many=True, read_only=True)
 
     class Meta:
         model = Order
